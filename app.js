@@ -38,19 +38,21 @@ const mixes=[
  ['Carmine','#fff1ef','#380c10','#bc1523','#21090c','#fff2e9','#ff8276'],
  ['Olive','#f6f5e9','#283828','#4b5d30','#15251e','#faf3de','#d3db98'],
  ['Champagne','#f4ebdc','#251c13','#775021','#141210','#faf0e1','#dfbb83'],
- ['Sorbet','#ffe3e8','#4d1320','#af2715','#401022','#ffe4e9','#ffb494']
+ ['Sorbet','#ffe3e8','#4d1320','#af2715','#401022','#ffe4e9','#ffb494'],
+ ['Lagoon','#e7f6f5','#0c3639','#006565','#06292e','#ebfffa','#65ded1'],
+ ['Sapphire','#eff3ff','#142245','#234fc1','#091734','#f0f6ff','#92baff'],
+ ['Plum','#f6ecfd','#35153e','#782f86','#25102c','#fcedff','#e1a0f3'],
+ ['Rosewood','#ffefef','#461727','#a52d58','#331620','#ffeef2','#f3a7c0'],
+ ['Saffron','#fff6dc','#402512','#8e4405','#2e1e0e','#fff1d8','#ffc863'],
+ ['Graphite','#f3f3f3','#171717','#363636','#111111','#f3f3f3','#e4e4e4']
 ];
-const faces=['Signature','Romantic','Modern','Editorial','Bold'];
-const fonts=['','Corm','DM','Bod','Grotesk'];
+const faces=['Signature','Cormorant','DM Sans','Bodoni','Space Grotesk','Playfair','Fraunces','Jost','Bebas Neue'];
+const fonts=['','Corm','DM','Bod','Grotesk','Playfair','Fraunces','Jost','Tall'];
 const categories=['All','Fashion','Fashion & Events'];
 const cat=i=>categories[i<3?1:2];
 let prefs=store.read('prefs',{}),saved=store.read('saved',[]),current=0,filter=0,mode='gallery',panelMode='',activePiece=null,chosenSize='',story=0,editFilter=0,plan=0,thumbFocus=false;
-const initial=i=>({mark:i,palette:i,font:0,dark:i===4});
-const pref=(i=current)=>prefs[i]||initial(i);
-const cssVars=(i=current)=>{
- const {palette,font,dark}=pref(i),pal=mixes[palette],j=dark?4:1;
- return `--bg:${pal[j]};--fg:${pal[j+1]};--accent:${pal[j+2]};--display:${fonts[font]||['Bod','DM','Tall','Corm','Bod','Grotesk'][i]};--hero:${fonts[font]||'Corm'};--weight:${font===4?700:400}`;
-};
+const pref=(i=current)=>prefs[i]||system(i);
+const cssVars=(i=current)=>tokens(i);
 const mark=(index,cl='')=>`<span role="img" aria-label="Ami’Idara · ${logos[index]}" class="wordmark m${index} ${cl}" style="--logo:url('marks/${index+1}.svg')"></span>`;
 const has=i=>saved.includes(i);
 function heart(i,cl=''){
@@ -60,9 +62,9 @@ function heart(i,cl=''){
 const personalise=()=>`<button class="pill brown" data-act="tune" aria-label="Personalise ${names[current]}">${icon('tune',19)}<span>Personalise</span></button>`;
 const switcher=(action)=>`<div class="switch"><button class="round" data-act="${action}" data-n="-1" aria-label="Previous ${action==='story'?'look':'concept'}">${icon('prev')}</button><button class="round" data-act="${action}" data-n="1" aria-label="Next ${action==='story'?'look':'concept'}">${icon('next')}</button></div>`;
 const header=()=>`<header class="gallery-head">
- <button data-act="home" class="brand" aria-label="Ami’Idara home">${mark(0)}</button>
+ <button data-act="home" class="brand" aria-label="Ami’Idara home">${mark(pref().mark)}</button>
  <nav aria-label="Design gallery"><button data-act="home" ${mode==='gallery'?'aria-current="page"':''}>Website concepts</button><button data-act="logos" ${mode==='logos'?'aria-current="page"':''}>Logo studio</button></nav>
- <div class="tools"><button class="saved-btn" data-act="saved" aria-label="Favourites, ${saved.length} saved">${icon('heart')}<span>Favourites</span>${saved.length?`<b>${saved.length}</b>`:''}</button>${personalise()}</div>
+ <div class="tools">${classicToggle()}<button class="saved-btn" data-act="saved" aria-label="Favourites, ${saved.length} saved">${icon('heart')}<span>Favourites</span>${saved.length?`<b>${saved.length}</b>`:''}</button>${personalise()}</div>
 </header>`;
 const list=()=>names.map((_,i)=>i).filter(i=>!filter||cat(i)===categories[filter]);
 function hero(){
@@ -89,7 +91,7 @@ function collection(){
  main.innerHTML=header()+hero()+selector()+galleryFooter()
 }
 function changeSelection(i,backToTop=false){
- current=i;
+ current=i;styleChrome();
  if(!list().includes(i))filter=0;
  if(mode!=='gallery'){go('gallery');return}
  $('.hero').outerHTML=hero(); $('.selector').outerHTML=selector();$('.gallery-head').outerHTML=header();
@@ -102,7 +104,7 @@ function logoStudio(){
  <a href="marks/${i+1}.svg" download="AmiIdara-${n}.svg" class="download" title="Download ${n} SVG" aria-label="Download ${n} SVG">${icon('download')}</a></div></article>`).join('')}</div>
  <p class="fine">Original is a vector redraw of the supplied wordmark. The other five marks are new proposals.</p></section>`+galleryFooter()
 }
-const motion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
+const motion=()=>pref().movement===0||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth';
 const hash=(view,i)=>view==='site'?'#concept-'+(i+1):view==='logos'?'#logos':'#gallery';
 function go(view,i=current,replace=false){
  current=i; if(!list().includes(current))filter=0;
@@ -111,19 +113,22 @@ function go(view,i=current,replace=false){
  render(view);
 }
 function render(view){
- if(panel.open)panel.close();mode=view;story=0;editFilter=0;plan=0;
+ if(panel.open)panel.close();mode=view;styleChrome();story=0;editFilter=0;plan=0;
  document.title='Ami’Idara — '+(view==='site'?names[current]:view==='logos'?'Logo studio':'Website concepts');
  if(mode==='site')website();else if(mode==='logos')logoStudio();else collection();
  window.scrollTo({top:0,behavior:'instant'});document.body.classList.remove('immersive')
 }
 function readRoute(){
- const num=location.hash.match(/^#concept-([1-6])$/);
+ readLook();
+ const num=location.hash.split('~')[0].match(/^#concept-([1-6])$/);
  if(num)current=+num[1]-1;
  if(!list().includes(current))filter=0;
- render(num?'site':location.hash==='#logos'?'logos':'gallery')
+ render(num?'site':location.hash==='#logos'?'logos':'gallery');
+ if(location.hash==='#personalise')openStudio();
 }
-window.addEventListener('popstate',readRoute);
+window.addEventListener('popstate',()=>{if(editor.open){editor.close();resizeStudio?.disconnect();editor.innerHTML=''}readRoute()});
 function refresh(){
+ styleChrome();
  if(mode==='site'){
   $('.site').setAttribute('style',cssVars());
   $('.site').classList.toggle('font-change',!!pref().font);
@@ -166,7 +171,7 @@ const links=[
  [['The evening','services'],['Gallery','collection'],'Plan a party'],
  [['Our work','collection'],['Studio menu','services'],'Start a brief']
 ];
-const toolbar=()=>`<div class="preview-tools"><button data-act="home" class="back">${icon('grid',18)}<span>All concepts</span></button><div class="mini-switch">${switcher('change')}<button data-act="picker" class="site-name">${pad(current+1)} <span>${names[current]}</span></button></div><div class="preview-end">${heart(current)}${personalise()}<button data-act="hide" aria-label="Hide concept controls" title="Hide concept controls">${icon('expand',17)}</button></div></div>`;
+const toolbar=()=>`<div class="preview-tools"><button data-act="home" class="back">${icon('grid',18)}<span>All concepts</span></button><div class="mini-switch">${switcher('change')}<button data-act="picker" class="site-name">${pad(current+1)} <span>${names[current]}</span></button></div><div class="preview-end">${classicToggle()}${heart(current)}${personalise()}<button data-act="hide" aria-label="Hide concept controls" title="Hide concept controls">${icon('expand',17)}</button></div></div>`;
 function siteHead(){
  const l=links[current];return `<header class="inner-head"><button class="mobile-menu" data-act="menu" aria-label="Open website menu">${icon('menu',26)}</button>
  <button class="inner-brand" data-act="jump" data-id="top" aria-label="Ami’Idara, top">${mark(pref().mark)}</button>
@@ -267,25 +272,13 @@ function sheet(type,title,content){
  panel.scrollTop=oldPos;
  if(focusTarget?.act)$(`[data-act="${focusTarget.act}"]${focusTarget.n!=null?'[data-n="'+focusTarget.n+'"]':''}`,panel)?.focus({preventScroll:true});
 }
-function tune(){
- const p=pref();
- sheet('tuning','Personalise',`<div class="sample" style="${cssVars()}">${mark(p.mark)}<span>${names[current]}</span></div>
- <div class="row"><b>Appearance</b><div class="seg">${['Light','Dark'].map((n,i)=>`<button data-act="dark" data-n="${i}" aria-pressed="${+p.dark===i}">${icon(i?'moon':'sun',16)}${n}</button>`).join('')}</div></div>
- <div class="row"><b>Palette</b><span>${mixes[p.palette][0]}</span></div>
- <div class="swatches">${mixes.map(([s,a,b,c,d,e,f],i)=>`<button data-act="palette" data-n="${i}" aria-pressed="${p.palette===i}" aria-label="${s}" title="${s}" style="background:linear-gradient(110deg,${p.dark?d:a} 35%,${p.dark?f:c} 35% 67%,${p.dark?e:b} 67%)"></button>`).join('')}</div>
- <div class="row"><b>Headline font</b><span>${faces[p.font]}</span></div>
- <div class="font-list">${faces.map((s,i)=>`<button data-act="font" data-n="${i}" title="${s}" aria-label="${s}" aria-pressed="${i===p.font}" style="font-family:${fonts[i]||'var(--display)'};${i===0?cssVarsDefault():''}">Aa</button>`).join('')}</div>
- <div class="row"><b>Logo</b><span>${logos[p.mark]}</span></div>
- <div class="mark-list">${logos.map((s,i)=>`<button data-act="mark" data-n="${i}" title="${s}" aria-label="${s}" aria-pressed="${i===p.mark}">${mark(i)}</button>`).join('')}</div>
- <div class="row"><button data-act="reset" class="underline">Reset design</button><button data-act="open" data-n="${current}" class="pill brown">${mode==='site'?'Done':'View website'}</button></div>
- <p class="fine">Saved on this device for ${names[current]}.</p>`)
-}
-function cssVarsDefault(){return '--display:'+['Bod','DM','Tall','Corm','Bod','Grotesk'][current]}
-function favSummary(i){
- const p=pref(i);return `${pad(i+1)}. ${names[i]} · ${logos[p.mark]} logo · ${mixes[p.palette][0]} · ${p.dark?'Dark':'Light'} · ${faces[p.font]} type`
+function favSummary(i,link=false){
+ const p=pref(i);
+ const description=[pad(i+1)+'. '+names[i],logos[p.mark]+' logo',mixes[p.palette][0],themeNames[p.theme],faces[p.font]+' headings',bodyNames[p.body]+' body',scaleNames[p.scale]+' text',styleNames[p.shape]+' buttons',motionNames[p.movement]+' motion',p.accent].filter(Boolean).join(' · ');
+ return description+(link?'\n'+designLink(i):'')
 }
 function favouriteList(){
- const txt='My Ami’Idara favourites\n\n'+saved.map(favSummary).join('\n\n');
+ const txt='My Ami’Idara favourites\n\n'+saved.map(i=>favSummary(i,true)).join('\n\n');
  sheet('saved','Favourites',saved.length?`<p>These designs use your latest logo, colours and type choices.</p>
  ${saved.map(i=>`<div class="fav-row"><button data-act="open" data-n="${i}"><img src="${art('thumb'+(i+1))}" alt=""><span><strong>${names[i]}</strong><small>${favSummary(i).split(' · ').slice(1).join(' · ')}</small></span></button>${heart(i)}</div>`).join('')}
  <textarea class="copytext" aria-label="Favourite concepts">${txt}</textarea><p class="fine">Add a note, then choose who to share your feedback with in WhatsApp.</p>
@@ -366,14 +359,12 @@ document.addEventListener('click',e=>{
   case 'filter':filter=n;changeSelection(list().includes(current)?current:list()[0],true);break;
   case 'open':closePanel();if(mode!=='site'||n!==current)go('site',n);break;
   case 'picker':picker();break;
-  case 'pick':closePanel();if(mode==='logos'){current=n;logoStudio()}else go('site',n,true);break;
-  case 'tune':tune();break;
-  case 'palette':case 'font':case 'mark':case 'dark':case 'reset':
-   prefs[current]=act==='reset'?initial(current):{...pref(),[act]:act==='dark'?!!n:n};
-   store.write('prefs',prefs);refresh();tune();break;
-  case 'useMark':prefs[current]={...pref(),mark:n};store.write('prefs',prefs);go('site');break;
+  case 'pick':closePanel();if(mode==='logos'){current=n;styleChrome();logoStudio()}else go('site',n,true);break;
+  case 'tune':openStudio();break;
+  case 'themeFlip':themeFlip();break;
+  case 'useMark':prefs[current]={...pref(),mark:n};persist();go('site');break;
   case 'fave':
-   saved=has(n)?saved.filter(k=>k!==n):[...saved,n];store.write('saved',saved);refresh();
+   saved=has(n)?saved.filter(k=>k!==n):[...saved,n];store.write('saved',saved);if(has(n))persist([n]);refresh();
    if(panel.open)favouriteList();else message(has(n)?'Saved to favourites':'Removed from favourites');break;
   case 'saved':favouriteList();break;
   case 'copy':copyText(b);break;
@@ -392,8 +383,8 @@ document.addEventListener('click',e=>{
 });
 panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)panel.close()}});
 document.addEventListener('keydown',e=>{
- if(panel.open||e.metaKey||e.altKey||e.ctrlKey)return;
- if(e.key==='Escape'&&mode==='site'){if(document.body.classList.contains('immersive'))document.body.classList.remove('immersive');else go('gallery');return}
+ if(panel.open||editor.open||e.metaKey||e.altKey||e.ctrlKey)return;
+ if(!isDemo&&e.key==='Escape'&&mode==='site'){if(document.body.classList.contains('immersive'))document.body.classList.remove('immersive');else go('gallery');return}
  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
  const step=e.key==='ArrowLeft'?-1:1;
  if(mode==='gallery')slide(step);
@@ -401,11 +392,10 @@ document.addEventListener('keydown',e=>{
 });
 let start;
 document.addEventListener('touchstart',e=>{
- start=!panel.open&&e.target.closest('.hero,.lookbook')&&e.touches.length===1?e.touches[0]:null
+ start=!panel.open&&!editor.open&&e.target.closest('.hero,.lookbook')&&e.touches.length===1?e.touches[0]:null
 },{passive:true});
 document.addEventListener('touchend',e=>{
  if(!start)return;const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)(mode==='gallery'?slide:showStory)(dx>0?-1:1);
  start=null
 },{passive:true});
-readRoute();
